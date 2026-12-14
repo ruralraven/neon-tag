@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Neon Tag" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#05060f" />
+<meta name="description" content="Neon Tag Arena: a kid-friendly 3D laser tag game. Team Battle and Free-for-All against bots." />
+<title>Neon Tag Arena</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2305060f'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%2322e6ff' stroke-width='6'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23ff2bd6'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="loading">Loading the arena…</div>
+
+<div id="hud" class="hidden">
+  <div id="scorebar"><span id="sb-left"></span><span id="sb-time">3:00</span><span id="sb-right"></span></div>
+  <div id="status">
+    <div id="charge" aria-label="Blaster charge"><i></i><i></i><i></i><i></i><i></i></div>
+    <div id="recharge" class="hidden">Recharging <b><s id="recharge-fill"></s></b></div>
+    <div id="powers"></div>
+    <div id="feed"></div>
+  </div>
+  <div id="mapwrap">
+    <canvas id="minimap" width="160" height="120"></canvas>
+    <div id="topbtns">
+      <button type="button" id="b-mute" class="rb" aria-label="Sound on or off">🔊</button>
+      <button type="button" id="b-pause" class="rb" aria-label="Pause">⏸</button>
+    </div>
+  </div>
+  <div id="cross"><i></i><i></i><i></i><i></i></div>
+  <div id="popup"></div>
+  <div id="powerpop"></div>
+  <div id="countdown" class="hidden"></div>
+  <div id="outmsg" class="hidden"><div class="big">Tagged!</div><div>Back in the game in <span id="out-n">3</span>…</div></div>
+  <div id="lockhint" class="hidden">Click to aim and play</div>
+  <div id="keyhint" class="hidden">WASD move · Mouse aim · Click fire · Shift sprint · Space jump · Esc pause</div>
+  <div id="rotate" class="hidden">📱 Turn your phone sideways for a bigger view</div>
+  <div id="touch" class="hidden">
+    <div id="joy" class="hidden"><div id="joy-knob"></div></div>
+    <div id="joyhint">Move</div>
+    <button type="button" id="b-jump" class="tb">JUMP</button>
+    <button type="button" id="b-fire" class="tb">FIRE</button>
+  </div>
+</div>
+
+<div id="title" class="screen hidden">
+  <div class="card main">
+    <h1>NEON TAG <span>ARENA</span></h1>
+    <div class="row"><div class="lbl">Mode</div>
+      <div class="seg" id="seg-mode"><button type="button" data-v="team" class="on">Team Battle</button><button type="button" data-v="ffa">Free-for-All</button></div></div>
+    <p class="info" id="mode-info"></p>
+    <div class="row"><div class="lbl">Difficulty</div>
+      <div class="seg" id="seg-diff"><button type="button" data-v="easy">Easy</button><button type="button" data-v="normal" class="on">Normal</button><button type="button" data-v="hard">Hard</button></div></div>
+    <button type="button" id="b-play" class="big">▶ PLAY</button>
+    <div class="row2"><button type="button" id="b-how">❓ How to Play</button><button type="button" id="b-tmute">🔊 Sound on</button></div>
+    <div id="best"></div>
+  </div>
+  <div id="how" class="card how hidden">
+    <h2>How to Play</h2>
+    <div id="how-body"></div>
+    <button type="button" id="b-howclose" class="big">Got it!</button>
+  </div>
+</div>
+
+<div id="pause" class="screen hidden"><div class="card">
+  <h2>Paused</h2>
+  <button type="button" id="b-resume" class="big">▶ Resume</button>
+  <button type="button" id="b-restart">↺ Restart match</button>
+  <button type="button" id="b-menu">🏠 Main menu</button>
+</div></div>
+
+<div id="end" class="screen hidden"><div class="card wide">
+  <h2 id="end-title"></h2>
+  <div id="end-sub"></div>
+  <table id="end-table"></table>
+  <div id="end-best"></div>
+  <div class="row2"><button type="button" id="b-again" class="big">↺ Play again</button><button type="button" id="b-endmenu">🏠 Menu</button></div>
+</div></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
