@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="Neon Tag" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="theme-color" content="#05060f" />
-<meta name="description" content="Neon Tag Arena: a kid-friendly first-person 3D laser tag game. Team Battle and Free-for-All against bots. Earn coins and unlock new laser guns." />
+<meta name="description" content="Neon Tag Arena: a kid-friendly first-person 3D laser tag game. 3 arenas, Team Tag, Free-for-All and King of the Hill against bots. Earn coins, XP and unlock laser guns and colours." />
 <title>Neon Tag Arena</title>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
 <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
 <link rel="manifest" href="manifest.webmanifest" />
-<link rel="stylesheet" href="css/style.css?v=2" />
+<link rel="stylesheet" href="css/style.css?v=3" />
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -38,13 +38,18 @@
     </div>
   </div>
   <div id="cross"><i></i><i></i><i></i><i></i></div>
+  <div id="hitmark"><i></i><i></i><i></i><i></i></div>
+  <div id="dmgwrap"><div class="dmg"></div><div class="dmg"></div><div class="dmg"></div></div>
+  <div id="hillarrow" class="hidden"><span>▲</span></div>
+  <div id="hillmsg" class="hidden"></div>
   <div id="chgbar" class="hidden"><s></s></div>
   <div id="popup"></div>
+  <div id="streakpop"></div>
   <div id="powerpop"></div>
   <div id="countdown" class="hidden"></div>
   <div id="outmsg" class="hidden"><div class="big">Tagged!</div><div>Back in the game in <span id="out-n">3</span>…</div></div>
   <div id="lockhint" class="hidden">Click to aim and play</div>
-  <div id="keyhint" class="hidden">WASD move · Mouse aim · Click fire · 1-5 or wheel: guns · Shift sprint · Space jump · Esc pause</div>
+  <div id="keyhint" class="hidden">WASD move · Mouse aim · Click fire · 1-6 or wheel: guns · Shift run · Space jump · Esc pause</div>
   <div id="rotate" class="hidden">📱 Turn your phone sideways for a bigger view</div>
   <div id="touch" class="hidden">
     <div id="joy" class="hidden"><div id="joy-knob"></div></div>
@@ -54,38 +59,86 @@
     <button type="button" id="b-fire" class="tb">FIRE</button>
   </div>
 </div>
+<div id="toasts" aria-live="polite"></div>
 
 <div id="title" class="screen hidden">
+  <div class="titlefx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="card main">
     <div class="lcol">
       <img class="logo" src="logo.png" alt="Neon Tag Arena" width="1000" height="380" />
+      <div id="rankchip"></div>
       <div id="coinchip"></div>
       <div id="best"></div>
     </div>
     <div class="rcol">
-      <div class="row"><div class="lbl">Mode</div>
-        <div class="seg" id="seg-mode"><button type="button" data-v="team" class="on">Team Battle</button><button type="button" data-v="ffa">Free-for-All</button></div></div>
-      <p class="info" id="mode-info"></p>
-      <div class="row"><div class="lbl">Difficulty</div>
-        <div class="seg" id="seg-diff"><button type="button" data-v="easy">Easy</button><button type="button" data-v="normal" class="on">Normal</button><button type="button" data-v="hard">Hard</button></div></div>
       <button type="button" id="b-play" class="big">▶ PLAY</button>
-      <div class="row3"><button type="button" id="b-shop" class="gold">🛒 Shop</button><button type="button" id="b-how">❓ How to Play</button><button type="button" id="b-tmute">🔊 Sound on</button></div>
+      <button type="button" id="b-daily" class="gold daily-btn hidden">🎁 Daily reward is ready!</button>
+      <div class="row3"><button type="button" id="b-shop" class="gold">🛒 Shop</button><button type="button" id="b-stats">📊 Stats</button><button type="button" id="b-settings">⚙️ Settings</button></div>
+      <div class="row3"><button type="button" id="b-how">❓ How to Play</button><button type="button" id="b-tmute">🔊 Sound on</button></div>
+      <div id="ver"></div>
     </div>
   </div>
-  <div id="how" class="card how hidden">
-    <h2>How to Play</h2>
-    <div id="how-body"></div>
-    <button type="button" id="b-howclose" class="big">Got it!</button>
+  <div id="daily" class="card daily hidden">
+    <h2>🎁 Daily Reward</h2>
+    <div id="daily-msg"></div>
+    <div id="daily-row"></div>
+    <button type="button" id="b-claim" class="big">Claim</button>
   </div>
 </div>
 
+<div id="setup" class="screen hidden"><div class="card setupcard">
+  <h2>Choose your match</h2>
+  <div class="row"><div class="lbl">Mode</div>
+    <div class="seg" id="seg-mode"><button type="button" data-v="team">🔵 Team Tag</button><button type="button" data-v="ffa">🎯 Free-for-All</button><button type="button" data-v="koth">👑 King of the Hill</button></div></div>
+  <p class="info" id="mode-info"></p>
+  <div class="row"><div class="lbl">Arena</div><div id="arenas" class="arenas"></div></div>
+  <p class="info" id="arena-info"></p>
+  <div class="row"><div class="lbl">Bots</div>
+    <div class="seg" id="seg-diff"><button type="button" data-v="easy">😊 Easy</button><button type="button" data-v="normal">😎 Normal</button><button type="button" data-v="hard">🔥 Hard</button></div></div>
+  <div class="row2"><button type="button" id="b-setupback">← Back</button><button type="button" id="b-start" class="big">▶ START</button></div>
+</div></div>
+
 <div id="shop" class="screen hidden"><div class="card shopcard">
   <div class="shophead"><h2>🛒 Shop</h2><div id="shop-coins" class="coinbig">🪙 0</div><button type="button" id="b-shopclose">✕ Back</button></div>
+  <div class="tabs" id="shop-tabs"><button type="button" data-tab="guns" class="on">🔫 Guns</button><button type="button" data-tab="boosts">⚡ Power-ups</button><button type="button" data-tab="skins">🎨 Colours</button></div>
   <div id="shop-note" aria-live="polite">Earn coins by playing. Guns are yours forever!</div>
   <div class="shopbody">
-    <h3>Laser guns</h3><div id="shop-guns" class="sgrid"></div>
-    <h3>Power-ups for your next match</h3><div id="shop-boosts" class="sgrid"></div>
+    <div id="tab-guns"><div id="shop-guns" class="sgrid"></div></div>
+    <div id="tab-boosts" class="hidden"><div id="shop-boosts" class="sgrid"></div></div>
+    <div id="tab-skins" class="hidden"><h3>Suit colours <small>your glove, and your robot in Free-for-All and King of the Hill</small></h3><div id="shop-suits" class="sgrid3"></div>
+      <h3>Laser colours</h3><div id="shop-lasers" class="sgrid3"></div></div>
   </div>
+</div></div>
+
+<div id="stats" class="screen hidden"><div class="card statcard">
+  <div class="shophead"><h2>📊 Your Stats</h2><button type="button" id="b-statsclose">✕ Back</button></div>
+  <div class="scroll">
+    <div id="stats-rank"></div>
+    <div id="stats-grid"></div>
+    <h3>🏆 Achievements <span id="ach-count"></span></h3>
+    <div id="ach-grid"></div>
+  </div>
+</div></div>
+
+<div id="settings" class="screen hidden"><div class="card setcard">
+  <div class="shophead"><h2>⚙️ Settings</h2><button type="button" id="b-setclose">✓ Done</button></div>
+  <div class="scroll">
+    <label class="srow"><span>🖱️ Mouse sensitivity <b id="val-sens"></b></span><input type="range" id="set-sens" min="0.3" max="3" step="0.1" /></label>
+    <label class="srow"><span>👆 Touch sensitivity <b id="val-tsens"></b></span><input type="range" id="set-tsens" min="0.3" max="3" step="0.1" /></label>
+    <div class="srow"><span>✨ Graphics quality</span><div class="seg" id="seg-q"><button type="button" data-v="auto">Auto</button><button type="button" data-v="low">Low</button><button type="button" data-v="medium">Medium</button><button type="button" data-v="high">High</button></div><small id="q-info"></small></div>
+    <label class="srow"><span>🔊 Sound volume <b id="val-vol"></b></span><input type="range" id="set-vol" min="0" max="100" step="5" /></label>
+    <div class="srow"><span>🎵 Music</span><div class="seg" id="seg-musicon"><button type="button" data-v="on">On</button><button type="button" data-v="off">Off</button></div></div>
+    <label class="srow"><span>🎵 Music volume <b id="val-music"></b></span><input type="range" id="set-music" min="0" max="100" step="5" /></label>
+    <div class="srow"><span>⏱️ Match length</span><div class="seg" id="seg-len"><button type="button" data-v="2">2 min</button><button type="button" data-v="3">3 min</button><button type="button" data-v="5">5 min</button></div></div>
+    <div class="srow"><span>📳 Screen shake</span><div class="seg" id="seg-shake"><button type="button" data-v="on">On</button><button type="button" data-v="off">Off</button></div></div>
+    <button type="button" id="b-setreset">↺ Reset settings</button>
+  </div>
+</div></div>
+
+<div id="how" class="screen hidden"><div class="card how">
+  <div id="how-body"></div>
+  <div id="how-dots"></div>
+  <div class="row2"><button type="button" id="b-howback">◀ Back</button><button type="button" id="b-hownext" class="big">Next ▶</button></div>
 </div></div>
 
 <div id="pause" class="screen hidden"><div class="card">
@@ -101,10 +154,12 @@
   <div id="podium"></div>
   <div id="end-place"></div>
   <div id="end-coins"></div>
+  <div id="end-xp"></div>
+  <div id="end-ach"></div>
   <div id="end-best"></div>
   <div class="row3"><button type="button" id="b-again" class="big">↺ Play again</button><button type="button" id="b-endshop" class="gold">🛒 Shop</button><button type="button" id="b-endmenu">🏠 Menu</button></div>
 </div></div>
 
-<script type="module" src="js/main.js?v=2"></script>
+<script type="module" src="js/main.js?v=3"></script>
 </body>
 </html>

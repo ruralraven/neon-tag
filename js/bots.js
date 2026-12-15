@@ -1,8 +1,8 @@
-// Bot brains: patrol, chase, strafe, take cover, grab power-ups, and miss sometimes.
+// Bot brains: patrol, chase, strafe, jump, take cover, grab power-ups, hold the hill, and miss sometimes.
 export const DIFF = {
-  easy: { react: 0.95, err: 0.09, gap: 0.65, range: 26, speed: 3.6, turn: 3.2, fov: 1.5, cover: 0.4 },
-  normal: { react: 0.55, err: 0.058, gap: 0.33, range: 32, speed: 4.2, turn: 5, fov: 1.9, cover: 0.7 },
-  hard: { react: 0.3, err: 0.034, gap: 0.17, range: 38, speed: 4.7, turn: 8, fov: 2.2, cover: 0.85 },
+  easy: { react: 0.95, err: 0.09, gap: 0.65, range: 26, speed: 3.6, turn: 3.2, fov: 1.5, cover: 0.4, jumpy: 0, guns: ['starter'] },
+  normal: { react: 0.55, err: 0.058, gap: 0.33, range: 32, speed: 4.2, turn: 5, fov: 1.9, cover: 0.7, jumpy: 0.12, guns: ['starter', 'starter', 'zapper', 'spread', 'beam'] },
+  hard: { react: 0.3, err: 0.034, gap: 0.17, range: 38, speed: 4.7, turn: 8, fov: 2.2, cover: 0.85, jumpy: 0.3, guns: ['starter', 'zapper', 'spread', 'beam', 'bounce', 'cannon'] },
 };
 const TAU = Math.PI * 2;
 export const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
@@ -21,7 +21,7 @@ function follow(a, b) {
 function goTo(a, b, W, x, z) { b.path = W.findPath(a.pos.x, a.pos.z, x, z); b.pi = 0; }
 
 export function updateBot(a, dt, W) {
-  const b = a.bot, D = W.diff, G = W.G;
+  const b = a.bot, D = W.diff, G = W.G, gunRange = Math.min(D.range, (a.gun.range || 60) + 2), obj = W.objective ? W.objective(a) : null;
   if (a.state !== 'alive') { b.path = null; b.target = null; b.mode = 'patrol'; a.vel.x = a.vel.z = 0; return; }
   // --- look around
   b.thinkT -= dt;
@@ -67,28 +67,36 @@ export function updateBot(a, dt, W) {
   } else if (t) {
     b.mode = 'fight';
     const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z, d = Math.hypot(dx, dz) || 1;
-    if (!b.vis || d > 16) {
+    const close = Math.min(11, gunRange * 0.5);
+    if (!b.vis && obj) {
+      b.repathT -= dt;
+      if (b.repathT <= 0 || !b.path) { goTo(a, b, W, obj[0], obj[1]); b.repathT = 1.2; }
+      want = follow(a, b);
+    } else if (!b.vis || d > Math.max(16, gunRange * 0.75)) {
       b.repathT -= dt;
       if (b.repathT <= 0 || !b.path) { goTo(a, b, W, t.pos.x, t.pos.z); b.repathT = 0.9 + Math.random() * 0.4; }
       want = follow(a, b);
     } else {
       b.path = null;
       b.strafeT -= dt;
-      if (b.strafeT <= 0) { b.strafeT = 0.6 + Math.random() * 1.1; b.strafeDir = Math.random() < 0.5 ? -1 : 1; b.adv = d > 11 ? 1 : d < 6 ? -1 : 0; }
+      if (b.strafeT <= 0) { b.strafeT = 0.6 + Math.random() * 1.1; b.strafeDir = Math.random() < 0.5 ? -1 : 1; b.adv = d > close ? 1 : d < 6 ? -1 : 0; if (obj && Math.hypot(obj[0] - a.pos.x, obj[1] - a.pos.z) > 3.5) b.adv = 0.6; }
       const ux = dx / d, uz = dz / d;
       want = [-uz * b.strafeDir + ux * b.adv * 0.7, ux * b.strafeDir + uz * b.adv * 0.7];
       const l = Math.hypot(want[0], want[1]) || 1; want = [want[0] / l, want[1] / l];
       if (!W.walkable(a.pos.x + want[0] * 1.2, a.pos.z + want[1] * 1.2)) { b.strafeDir *= -1; b.strafeT = 0.5; want = null; }
+      if (obj && b.adv === 0.6 && want) { const ox = obj[0] - a.pos.x, oz = obj[1] - a.pos.z, ol = Math.hypot(ox, oz) || 1; want = [want[0] * 0.5 + ox / ol * 0.8, want[1] * 0.5 + oz / ol * 0.8]; const l2 = Math.hypot(want[0], want[1]) || 1; want = [want[0] / l2, want[1] / l2]; }
+      if (D.jumpy && Math.random() < D.jumpy * dt * 3) W.jump(a);
       speed *= 0.72;
     }
     if (b.vis) face = Math.atan2(-dx, -dz);
     b.reactT -= dt; b.gapT -= dt;
-    if (b.vis && b.reactT <= 0 && b.gapT <= 0 && face !== null && Math.abs(angDiff(face, a.yaw)) < 0.3 && d < D.range + 4) {
-      if (W.botFire(a, t)) b.gapT = D.gap * (0.6 + Math.random() * 0.8);
+    if (b.vis && b.reactT <= 0 && b.gapT <= 0 && face !== null && Math.abs(angDiff(face, a.yaw)) < 0.3 && d < gunRange + 2) {
+      if (W.botFire(a, t)) b.gapT = D.gap * (0.6 + Math.random() * 0.8) * (a.gun.id === 'zapper' ? 0.45 : a.gun.id === 'beam' || a.gun.charge ? 2 : 1);
     }
   } else {
     b.mode = 'patrol';
     want = follow(a, b);
+    if (!want && obj && Math.random() < 0.85) { goTo(a, b, W, obj[0] + (Math.random() - 0.5) * 4, obj[1] + (Math.random() - 0.5) * 4); want = follow(a, b); }
     if (!want) {
       const pads = W.pads().filter(p => p.avail && Math.hypot(p.x - a.pos.x, p.z - a.pos.z) < 20);
       if (pads.length && Math.random() < 0.6) { const p = pads[(Math.random() * pads.length) | 0]; goTo(a, b, W, p.x, p.z); }
