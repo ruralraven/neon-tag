@@ -1,8 +1,8 @@
 // The shop: guns (owned forever) with upgrades, power-ups for the next match, and suit and laser colours.
-import { GUNS, hex, UPG_COST, UPG_MAX, upgOf, SUITS, LASERS } from './guns.js?v=3';
-import { S, save, storageOk } from './save.js?v=3';
-import { levelInfo } from './progress.js?v=3';
-import { sfx } from './audio.js?v=3';
+import { GUNS, hex, UPG_COST, UPG_MAX, upgOf, SUITS, LASERS } from './guns.js?v=35';
+import { S, save, storageOk } from './save.js?v=35';
+import { levelInfo } from './progress.js?v=35';
+import { sfx } from './audio.js?v=35';
 
 export const BOOSTS = [
   { id: 'shield', icon: '🛡️', name: 'Shield', price: 40, color: '#22e6ff', desc: 'Start the next match with a bubble that blocks lasers.' },

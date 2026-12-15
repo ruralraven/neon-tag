@@ -1,16 +1,16 @@
 // Neon Tag Arena v3: first-person laser tag (setup, input, rules, HUD, menus, loop).
 import * as THREE from '../vendor/three.module.min.js';
-import * as A from './arena.js?v=3';
-import { makeCharacter, animateCharacter } from './actors.js?v=3';
-import { sfx, initAudio, setMuted, isMuted, setVolume, setMusicVolume, startMusic, stopMusic, musicState } from './audio.js?v=3';
-import { createBrain, updateBot, DIFF, angDiff } from './bots.js?v=3';
-import { GUNS, gunById, gunIndex, effGun, hex, createViewGun, suitColor, laserColor, SUITS, LASERS } from './guns.js?v=3';
-import { S, save, coinsFor, COIN_PRIZES, COIN_PLAY, TEAM_WIN_BONUS, isNewPlayer, DEFAULT_SETTINGS } from './save.js?v=3';
-import { initShop, renderShop, setTab, robotSVG } from './shop.js?v=3';
-import { levelInfo, rankFor, RANKS, matchXP, ACH, ACH_REWARD, checkAch, dailyStatus, claimDaily, DAILY } from './progress.js?v=3';
-import { createFX, createBloom } from './fx.js?v=3';
+import * as A from './arena.js?v=35';
+import { makeCharacter, animateCharacter } from './actors.js?v=35';
+import { sfx, initAudio, setMuted, isMuted, setVolume, setMusicVolume, startMusic, stopMusic, musicState } from './audio.js?v=35';
+import { createBrain, updateBot, DIFF, angDiff } from './bots.js?v=35';
+import { GUNS, gunById, gunIndex, effGun, hex, createViewGun, suitColor, laserColor, SUITS, LASERS } from './guns.js?v=35';
+import { S, save, coinsFor, COIN_PRIZES, COIN_PLAY, TEAM_WIN_BONUS, isNewPlayer, DEFAULT_SETTINGS } from './save.js?v=35';
+import { initShop, renderShop, setTab, robotSVG } from './shop.js?v=35';
+import { levelInfo, rankFor, RANKS, matchXP, ACH, ACH_REWARD, checkAch, dailyStatus, claimDaily, DAILY } from './progress.js?v=35';
+import { createFX, createBloom } from './fx.js?v=35';
 
-const VERSION = '3.0';
+const VERSION = '3.5';
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 const TEST = qs.has('test');
@@ -73,8 +73,11 @@ function applyQuality() {
   renderer.setPixelRatio(pr);
   Q.wantBloom = !lite && (q === 'high' || (q === 'auto' && Q.autoDrop === 0));
   if (Q.wantBloom && !Q.bloom && !Q.loading) { Q.loading = true; createBloom(renderer, scene, camera).then(b => { Q.bloom = b; Q.loading = false; resize(); }); }
+  if (arena) arena.setLights(crystalLightsOn());
   resize();
 }
+// Coloured crystal lights switch off on Low, or when Auto finds the computer is slow.
+function crystalLightsOn() { const q = S.settings.quality; return !(q === 'low' || (q === 'auto' && Q.autoDrop >= 2)); }
 
 // ---------- Arena ----------
 let arena = null, arenaKey = '';
@@ -82,7 +85,7 @@ function loadArena(id) {
   const fancy = !lite && S.settings.quality !== 'low', key = id + ':' + fancy;
   if (arena && arenaKey === key) return;
   if (arena) arena.dispose();
-  A.loadLayout(id); arena = A.buildArena(scene, lite, fancy); arenaKey = key;
+  A.loadLayout(id); arena = A.buildArena(scene, lite, fancy); arenaKey = key; arena.setLights(crystalLightsOn());
   buildPads(); buildMapBg();
 }
 
@@ -550,7 +553,7 @@ const baseFov = () => { const asp = innerWidth / innerHeight; return Math.max(60
 function updateCamera(dt) {
   const p = G.player;
   if (!p) {
-    const t = performance.now() / 7000; camera.position.set(Math.sin(t) * 32, 13 + Math.sin(t * 1.7) * 2.5, Math.cos(t) * 24); camera.lookAt(0, 1.5, 0);
+    const t = performance.now() / 16000 + 0.6; camera.position.set(Math.sin(t) * 21, 3.4 + Math.sin(t * 1.3) * 0.9, Math.cos(t) * 15); camera.lookAt(0, 3.6, 0); // slow, low, cinematic menu camera
     if (arena) arena.sky.position.copy(camera.position); return;
   }
   const out = p.state === 'out';
@@ -843,7 +846,7 @@ function applySettings() { setVolume(S.settings.vol); setMusicVolume(S.settings.
 const slider = (id, key, f) => $(id).addEventListener('input', e => { S.settings[key] = f(+e.target.value); save(); applySettings(); renderSettings(); });
 slider('set-sens', 'sens', v => v); slider('set-tsens', 'touchSens', v => v); slider('set-vol', 'vol', v => v / 100); slider('set-music', 'music', v => v / 100);
 const segSet = (id, f) => $(id).addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if (!v) return; f(v); sfx.click(); save(); applySettings(); renderSettings(); });
-segSet('seg-q', v => { S.settings.quality = v; Q.autoDrop = 0; applyQuality(); if (G.state === 'title') loadArena(G.arena); });
+segSet('seg-q', v => { S.settings.quality = v; Q.autoDrop = 0; applyQuality(); if (G.state === 'title') loadArena(arena ? arena.def.id : 'cave'); });
 segSet('seg-len', v => { S.settings.matchLen = +v; });
 segSet('seg-shake', v => { S.settings.shake = v === 'on'; });
 segSet('seg-musicon', v => { S.settings.musicOn = v === 'on'; });
@@ -864,8 +867,8 @@ function syncMute() { const m = isMuted(); $('b-mute').textContent = m ? '🔇' 
 function toggleMute() { initAudio(); setMuted(!isMuted()); syncMute(); }
 $('b-mute').onclick = toggleMute; $('b-tmute').onclick = toggleMute;
 $('b-pause').onclick = () => pauseGame();
-$('b-play').onclick = () => { initAudio(); sfx.click(); if (S.settings.musicOn) startMusic('title'); if (!S.tutorialSeen && !TEST) { openHow('setup'); refreshSetup(); return; } refreshSetup(); show('setup'); };
-$('b-setupback').onclick = () => { sfx.click(); show('title'); refreshTitle(); };
+$('b-play').onclick = () => { initAudio(); sfx.click(); if (S.settings.musicOn) startMusic('title'); if (!S.tutorialSeen && !TEST) { loadArena(G.arena); openHow('setup'); refreshSetup(); return; } refreshSetup(); loadArena(G.arena); show('setup'); };
+$('b-setupback').onclick = () => { sfx.click(); loadArena('cave'); show('title'); refreshTitle(); };
 $('b-start').onclick = () => startGame();
 $('b-resume').onclick = () => resumeGame();
 $('b-restart').onclick = () => startGame();
@@ -892,7 +895,7 @@ function startGame() {
 function toTitle() {
   G.state = 'title'; for (const a of G.actors) { scene.remove(a.model.group); a.model.dispose(); } G.actors = []; G.player = null; hillMesh.visible = false;
   for (const f of G.floaters) hideFloater(f);
-  $('hud').classList.add('hidden'); $('scope').classList.add('hidden'); show('title'); refreshTitle(); if (document.pointerLockElement) document.exitPointerLock();
+  $('hud').classList.add('hidden'); $('scope').classList.add('hidden'); loadArena('cave'); show('title'); refreshTitle(); if (document.pointerLockElement) document.exitPointerLock();
   if (S.settings.musicOn) startMusic('title');
 }
 function pauseGame() {
@@ -984,13 +987,13 @@ function frame(now) {
   if (G.player && G.state !== 'title') { renderer.clearDepth(); if (G.player.state === 'alive') renderer.render(view.scene, view.camera); }
   G.frames++;
 }
-loadArena(G.arena); applyQuality(); applySettings(); applyInputMode(); $('touch').classList.add('hidden');
+loadArena('cave'); applyQuality(); applySettings(); applyInputMode(); $('touch').classList.add('hidden'); // menus show the crystal cave
 $('loading').classList.add('hidden'); show('title'); refreshTitle(); $('ver').textContent = 'v' + VERSION;
 if (!TEST) { if (isNewPlayer && !S.tutorialSeen) openHow('title'); else if (dailyStatus().ready) openDaily(); }
 requestAnimationFrame(frame);
 
 // Hooks for automated tests.
-window.NT = { G, A, S, GUNS, THREE, Q, fx, resetPads, camera, renderer, view, castRay, tag, givePower, endMatch, pauseGame, resumeGame, startGame, playerShoot, findAssist, muzzle, chest, selectGun, cycleGun, rankActors,
+window.NT = { arenaInfo: () => arena && Object.assign({ id: arena.def.id }, arena.info), G, A, S, GUNS, THREE, Q, fx, resetPads, camera, renderer, view, castRay, tag, givePower, endMatch, pauseGame, resumeGame, startGame, playerShoot, findAssist, muzzle, chest, selectGun, cycleGun, rankActors,
   COIN_PRIZES, COIN_PLAY, TEAM_WIN_BONUS, spawnFloater, placeHill, loadArena, levelInfo, checkAch, dailyStatus, claimDaily, openDaily, musicState, applyQuality, save, VERSION,
   start(mode = 'team', diff = 'normal', arenaId) { G.mode = mode; G.diff = diff; if (arenaId) G.arena = arenaId; startGame(); },
   skipCountdown() { if (G.state === 'countdown') G.cd = 0.01; }, get isTouch() { return isTouch; }, lite };

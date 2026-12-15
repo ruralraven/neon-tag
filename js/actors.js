@@ -24,6 +24,9 @@ function geo() {
   G.ring = new THREE.TorusGeometry(0.11, 0.025, 6, 14);
   G.grip = new THREE.BoxGeometry(0.07, 0.17, 0.09);
   G.shadow = new THREE.CircleGeometry(0.5, 16);
+  G.vest = new THREE.BoxGeometry(0.6, 0.46, 0.48);
+  G.sensor = new THREE.SphereGeometry(0.08, 12, 8);
+  G.strap = new THREE.BoxGeometry(0.05, 0.42, 0.02);
   G.bubble = new THREE.SphereGeometry(1.05, 18, 12);
   return G;
 }
@@ -46,6 +49,7 @@ export function makeCharacter(color, lite) {
   const glow = new THREE.MeshBasicMaterial({ color, toneMapped: false });
   const vestMat = new THREE.MeshBasicMaterial({ color, toneMapped: false });
   const visorMat = new THREE.MeshBasicMaterial({ color, toneMapped: false });
+  const vestShell = new M({ color: 0x141828 });
   const g = new THREE.Group();
   const mk = (geom, mat, x, y, z) => { const m = new THREE.Mesh(geom, mat); m.position.set(x, y, z); g.add(m); return m; };
   const legs = [];
@@ -57,8 +61,13 @@ export function makeCharacter(color, lite) {
     g.add(hip); legs.push(hip);
   }
   const torso = mk(G.torso, metal, 0, 1.08, 0); torso.scale.set(1.05, 1, 0.85);
-  mk(G.band, vestMat, 0, 1.13, 0).scale.set(1, 1, 0.82);
-  mk(G.core, glow, 0, 1.3, -0.215);
+  mk(G.band, vestMat, 0, 0.9, 0).scale.set(1, 1, 0.82);
+  // laser-tag vest with glowing hit sensors (chest, back, both shoulders)
+  mk(G.vest, vestShell, 0, 1.13, 0);
+  mk(G.sensor, vestMat, 0, 1.2, -0.245).scale.set(1.5, 1.5, 0.6);
+  for (const sx of [-0.17, 0.17]) { const st = mk(G.strap, vestMat, sx, 1.13, -0.245); st.rotation.z = sx > 0 ? -0.25 : 0.25; }
+  mk(G.sensor, vestMat, 0, 1.15, 0.285).scale.set(1.3, 1.3, 0.6);
+  mk(G.sensor, vestMat, -0.33, 1.42, 0).scale.set(1.2, 0.6, 1.2); mk(G.sensor, vestMat, 0.33, 1.42, 0).scale.set(1.2, 0.6, 1.2);
   mk(G.shoulder, joint, -0.33, 1.3, 0); mk(G.shoulder, joint, 0.33, 1.3, 0);
   const r1 = mk(G.shRing, vestMat, -0.33, 1.3, 0); r1.rotation.y = Math.PI / 2; const r2 = mk(G.shRing, vestMat, 0.33, 1.3, 0); r2.rotation.y = Math.PI / 2;
   mk(G.pack, joint, 0, 1.15, 0.2); mk(G.packStrip, vestMat, 0, 1.25, 0.275); mk(G.packStrip, vestMat, 0, 1.05, 0.275);
@@ -82,8 +91,8 @@ export function makeCharacter(color, lite) {
   tag.scale.set(1.6, 0.4, 1); tag.position.set(0, 2.45, 0); tag.visible = false; tag.renderOrder = 5; g.add(tag);
   const base = new THREE.Color(color);
   return {
-    group: g, legs, aim, vestMat, visorMat, bubble, bubbleMat, tag, base, phase: Math.random() * 6,
-    dispose() { for (const m of [joint, metal, glow, vestMat, visorMat, bubbleMat, tag.material]) m.dispose(); },
+    group: g, legs, aim, vestMat, sensors: 4, visorMat, bubble, bubbleMat, tag, base, phase: Math.random() * 6,
+    dispose() { for (const m of [joint, metal, glow, vestMat, visorMat, bubbleMat, tag.material, vestShell]) m.dispose(); },
   };
 }
 

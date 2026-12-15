@@ -1,5 +1,6 @@
 // Arenas: layouts, collision, ray casts, the bot path grid and the 3D look of each arena.
 import * as THREE from '../vendor/three.module.min.js';
+import { rockTextures, addGlowShader, bakeGlow, buildCrystals, buildGlows, buildCliffs, rockGeo, buildBasePad, mergeGeos } from './look.js?v=35';
 
 export const ARENA = { minX: -40, maxX: 40, minZ: -30, maxZ: 30 };
 export const boxes = [], ramps = [], jumpPads = [], lifts = [], PADS = [], PATROL = [], COVER = [], HILLS = [];
@@ -88,19 +89,11 @@ function spaceSky() {
 }
 function caveSky() {
   const W = 1024, H = 512, [c, g] = cnv(W, H), hz = H / 2;
-  const gr = g.createLinearGradient(0, 0, 0, hz); gr.addColorStop(0, '#040108'); gr.addColorStop(0.7, '#170a2a'); gr.addColorStop(1, '#3a1660');
-  g.fillStyle = gr; g.fillRect(0, 0, W, hz); g.fillStyle = '#07030d'; g.fillRect(0, hz, W, hz);
+  const gr = g.createLinearGradient(0, 0, 0, hz); gr.addColorStop(0, '#010103'); gr.addColorStop(0.6, '#05060c'); gr.addColorStop(1, '#0d0f1c');
+  g.fillStyle = gr; g.fillRect(0, 0, W, hz); g.fillStyle = '#05060a'; g.fillRect(0, hz, W, hz);
   seed = 31;
-  const cols = ['#2affd5', '#ff4fd8', '#a45cff', '#7fd8ff'];
-  for (let i = 0; i < 260; i++) { const x = rnd() * W, y = rnd() * hz * 0.95, s = 1 + rnd() * 3; g.fillStyle = cols[(rnd() * 4) | 0]; g.globalAlpha = 0.35 + rnd() * 0.6; g.beginPath(); g.moveTo(x, y - s * 2); g.lineTo(x + s, y); g.lineTo(x, y + s * 2); g.lineTo(x - s, y); g.fill(); }
-  g.globalAlpha = 1;
-  // hanging stalactites at the top and a jagged rock line at the horizon
-  g.fillStyle = '#0b0515';
-  for (let x = 0; x < W; x += 18 + rnd() * 30) { const w = 10 + rnd() * 26, h = 30 + rnd() * 90; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + w, 0); g.lineTo(x + w / 2, h); g.fill(); }
-  g.beginPath(); g.moveTo(0, hz);
-  for (let x = 0; x <= W; x += 16) g.lineTo(x, hz - 20 - rnd() * 70);
-  g.lineTo(W, hz); g.fill();
-  for (let i = 0; i < 40; i++) { const x = rnd() * W, y = hz - 10 - rnd() * 40, h = 14 + rnd() * 26; g.fillStyle = cols[(rnd() * 3) | 0]; g.globalAlpha = 0.8; g.beginPath(); g.moveTo(x - 4, y + h * 0.4); g.lineTo(x, y - h * 0.6); g.lineTo(x + 4, y + h * 0.4); g.fill(); }
+  for (const col of ['rgba(40,230,255,0.10)', 'rgba(255,43,214,0.09)', 'rgba(160,75,255,0.08)']) for (let k = 0; k < 3; k++) { const x = rnd() * W, y = hz * (0.5 + rnd() * 0.5), r = 90 + rnd() * 160; const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  for (let i = 0; i < 90; i++) { g.globalAlpha = 0.15 + rnd() * 0.35; g.fillStyle = '#9fb4ff'; g.fillRect(rnd() * W, rnd() * hz * 0.5, 1, 1); }
   g.globalAlpha = 1;
   const t = tex(c); t.wrapS = THREE.RepeatWrapping; return t;
 }
@@ -126,8 +119,8 @@ export const ARENAS = [
       L.quad(35, 12, 2, 2, 1.2, 'crate'); L.quad(20, 23, 1.6, 1.6, 1.2, 'crate'); L.quad(33, 25, 3, 1.2, 2, 'tall'); L.quad(5, 26, 1, 1, 1.2, 'crate');
       L.pad(0, 12.6, 11, 0, 20); L.pad(0, -12.6, 11, 0, -20);
     },
-    theme: { bg: 0x05060f, fog: [0x0a0820, 55, 150], hemi: [0x8a96ff, 0x141428], sky: citySky, floor: cityFloor,
-      blocks: { _: [0x262e64, 0x10143c] }, trims: { wall: 0x22e6ff, tall: 0x22e6ff, low: 0xffd23f, plat: 0x39ff88, pillar: 0xff2bd6, crate: 0xff8a2a },
+    theme: { bg: 0x090a1c, fog: [0x0b0a22, 0.016], hemi: [0x7a84d8, 0x0c0c1a], hemiI: [0.6, 1.25], sunI: [0.35, 0.6], skyTint: 0x8d86a6, sky: citySky, floor: cityFloor, tex: 'panel', lights: 4, crystals: cityCrystals, mirror: true, strip: 0x22e6ff,
+      blocks: { _: [0x2a3060, 0x0a0c22] }, trims: { wall: 0x22e6ff, tall: 0x22e6ff, low: 0xffd23f, plat: 0x39ff88, pillar: 0xff2bd6, crate: 0xff8a2a },
       wallTrim: [0xff2bd6, 0x22e6ff, 0x22e6ff], panels: [0x22e6ff, 0xff2bd6], ramp: [0x1a3a3a, 0x062018, 0x39ff88], sign: ['NEON TAG ARENA', '#ff2bd6'], pad: 0x39ff88, decor: cityDecor } },
   { id: 'space', name: 'Space Station', icon: '🚀', tag: 'Low gravity', desc: 'Float in low gravity! Jump pads launch you up to the sky decks.', gravity: 9, jump: 6.2,
     pads: [[16, 12], [-16, -12], [0, -20], [0, 20]], hills: [[0, -19], [-22, 8], [0, 19], [22, -8]],
@@ -139,8 +132,8 @@ export const ARENAS = [
       L.quad(6, 20, 3, 1, 1.1, 'low'); L.quad(5, 26, 1.6, 1.6, 1.2, 'crate'); L.quad(32, 15, 2, 2, 1.2, 'crate'); L.quad(12, 25, 2, 3, 2.4, 'tall');
       L.mir(22, 0, 1.6, 1.6, 1.2, 'crate'); L.quad(33, 25, 3, 1.2, 2, 'tall');
     },
-    theme: { bg: 0x02030b, fog: [0x050818, 70, 170], hemi: [0xa8c4ff, 0x1a1c2c], sky: spaceSky, floor: spaceFloor,
-      blocks: { _: [0x9aa6c8, 0x1a2036], core: [0x3a4466, 0x0a2a40], plat: [0x7a86aa, 0x141a30] }, trims: { wall: 0x22e6ff, tall: 0xff8a2a, low: 0xffd23f, plat: 0x22e6ff, crate: 0xff8a2a, core: 0x22e6ff },
+    theme: { bg: 0x050816, fog: [0x060a1a, 0.013], hemi: [0x9ab4ff, 0x10121e], hemiI: [0.6, 1.25], sunI: [0.4, 0.65], skyTint: 0xb0b0c0, sky: spaceSky, floor: spaceFloor, tex: 'metal', lights: 4, crystals: spaceCrystals, mirror: true, strip: 0x22e6ff,
+      blocks: { _: [0x5a6688, 0x0c1020], core: [0x2a3350, 0x06202e], plat: [0x4a5576, 0x0c1020] }, trims: { wall: 0x22e6ff, tall: 0xff8a2a, low: 0xffd23f, plat: 0x22e6ff, crate: 0xff8a2a, core: 0x22e6ff },
       wallTrim: [0x22e6ff, 0xff8a2a, 0x22e6ff], panels: [0xffffff, 0x22e6ff], ramp: [0x3a4466, 0x0a1020, 0x22e6ff], sign: ['STATION OMEGA-7', '#22e6ff'], pad: 0x22e6ff, decor: spaceDecor } },
   { id: 'cave', name: 'Crystal Cave', icon: '💎', tag: 'Moving lifts', desc: 'A glowing crystal cave with bouncy pads and lifts that go up and down.', gravity: 22, jump: 7.4,
     pads: [[0, -27], [0, 27], [-26, -12], [26, 12]], hills: [[0, -11], [-25, -8], [0, 11], [25, 8]],
@@ -151,8 +144,8 @@ export const ARENAS = [
       for (const sx of [1, -1]) for (const sz of [1, -1]) L.lift(9.5 * sx, 27 * sz, 3, 3, 0.15, 3, 7, sx * sz > 0 ? 0 : 0.5);
       L.pad(0, 16.5, 13, 0, 26.5); L.pad(0, -16.5, 13, 0, -26.5); L.pad(26, 0, 12); L.pad(-26, 0, 12);
     },
-    theme: { bg: 0x07030d, fog: [0x1a0b2e, 35, 120], hemi: [0xd8b8ff, 0x3a2a55], sky: caveSky, floor: caveFloor,
-      blocks: { _: [0x52407a, 0x1c1030], gem: [0x1d5a66, 0x0a3a40], plat: [0x2e2244, 0x120a1e] }, trims: { wall: 0xa45cff, gem: 0x2affd5, plat: 0xff4fd8, rock: null },
+    theme: { bg: 0x0a0d18, fog: [0x0a0d18, 0.019], hemi: [0x8a9ac0, 0x16121f], hemiI: [0.7, 1.5], sunI: [0.2, 0.4], skyTint: 0xffffff, sky: caveSky, floor: caveFloor, rockFloor: true, cliffs: true, rock: true, lights: 6, crystals: caveCrystals, mirror: false, strip: 0xff2bd6,
+      blocks: { _: [0x9aa0b0, 0x020306], gem: [0x9aa0b0, 0x020306], plat: [0x9aa0b0, 0x020306] }, trims: { wall: 0xa45cff, gem: 0x2affd5, plat: 0xff4fd8, rock: null },
       wallTrim: [0xa45cff, null, 0x2affd5], panels: null, ramp: [0x3a2a52, 0x140a22, 0x2affd5], sign: ['CRYSTAL CAVE', '#2affd5'], pad: 0xff4fd8, decor: caveDecor } },
 ];
 export const arenaById = id => ARENAS.find(a => a.id === id) || ARENAS[0];
@@ -327,6 +320,47 @@ export function findPath(sx, sz, gx, gz) {
 loadLayout('city');
 
 // ---------- Decorations ----------
+// ---------- Crystal placement (v3.5) ----------
+const CY = 0x19f0ff, MG = 0xff2bd6, PU = 0xa04bff;
+function wallCorners(list, size) {
+  for (const [x, z] of [[-40, -30], [40, -30], [-40, 30], [40, 30]]) list.push({ x: x * 0.985, y: 6.4, z: z * 0.98, nx: -x * 0.01, ny: 1, nz: -z * 0.01, size, color: (x * z > 0) ? CY : MG, light: 1 });
+  for (const z of [-30, 30]) list.push({ x: 0, y: 6.4, z: z * 1.01, nx: 0, ny: 1, nz: -z * 0.02, size: size * 0.75, color: PU, light: 1 });
+}
+function cityCrystals() {
+  const L = []; let i = 0;
+  for (const b of boxes) {
+    const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
+    if (b.kind === 'pillar') L.push({ x: cx, y: b.maxY, z: cz, nx: 0, ny: 1, nz: 0, size: 0.75, color: i++ % 2 ? CY : MG, count: 4 });
+    else if (b.kind === 'tall') L.push({ x: b.maxX - 0.3, y: b.maxY, z: b.maxZ - 0.3, nx: 0.2, ny: 1, nz: 0.2, size: 0.5, color: i++ % 2 ? MG : CY, count: 3 });
+  }
+  wallCorners(L, 2.2);
+  return L;
+}
+function spaceCrystals() {
+  const L = [{ x: 0, y: 4.2, z: 0, nx: 0, ny: 1, nz: 0, size: 1.5, color: CY, count: 8, light: 1.4 }];
+  let i = 0;
+  for (const b of boxes) if (b.kind === 'plat') L.push({ x: b.minX < 0 ? b.minX + 0.6 : b.maxX - 0.6, y: b.maxY, z: b.minZ < 0 ? b.minZ + 0.6 : b.maxZ - 0.6, nx: 0, ny: 1, nz: 0, size: 0.8, color: i++ % 2 ? MG : PU, count: 4, light: 0.6 });
+  wallCorners(L, 2);
+  return L;
+}
+function caveCrystals() {
+  const L = []; seed = 77;
+  const col = () => { const r = rnd(); return r < 0.42 ? CY : r < 0.82 ? MG : PU; };
+  // huge clusters growing out of the gorge walls
+  for (let x = -36; x <= 36; x += 10 + rnd() * 4) for (const z of [-30, 30]) { const big = rnd() < 0.45; L.push({ x: x + rnd() * 3, y: big ? 3 + rnd() * 9 : 1 + rnd() * 4, z: z * 1.04, nx: (rnd() - 0.5) * 0.6, ny: 0.55 + rnd() * 0.5, nz: -Math.sign(z), size: big ? 3.2 + rnd() * 2.6 : 1.6 + rnd() * 1.2, color: col(), light: big ? 1.2 : 0.8 }); }
+  for (let z = -22; z <= 22; z += 11 + rnd() * 3) for (const x of [-40, 40]) { const big = rnd() < 0.5; L.push({ x: x * 1.03, y: big ? 3 + rnd() * 8 : 1 + rnd() * 3, z: z + rnd() * 3, nx: -Math.sign(x), ny: 0.5 + rnd() * 0.5, nz: (rnd() - 0.5) * 0.6, size: big ? 3 + rnd() * 2.4 : 1.5 + rnd(), color: col(), light: big ? 1.2 : 0.8 }); }
+  // floor clusters along the walls
+  for (let x = -34; x <= 34; x += 7 + rnd() * 5) for (const z of [-30, 30]) if (rnd() < 0.7) L.push({ x, y: 0, z: z * 0.995, nx: 0, ny: 1, nz: -Math.sign(z) * 0.5, size: 0.9 + rnd() * 0.9, color: col(), light: 0.5 });
+  // on rocks and gems inside the arena (cover stays the same size for the game)
+  for (const b of boxes) {
+    if (b.kind === 'wall' || b.kind === 'lift') continue;
+    const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2, w = b.maxX - b.minX, d = b.maxZ - b.minZ;
+    if (b.kind === 'gem') L.push({ x: cx, y: b.maxY, z: cz, nx: 0, ny: 1, nz: 0, size: Math.min(w, d) * 0.55 + 0.3, color: col(), count: 5, light: 0.7 });
+    else if (b.kind === 'rock') L.push({ x: b.minX + 0.3 + rnd() * (w - 0.6), y: b.maxY, z: b.minZ + 0.3 + rnd() * (d - 0.6), nx: rnd() - 0.5, ny: 1.2, nz: rnd() - 0.5, size: 0.5 + rnd() * 0.5, color: col(), light: 0.5 });
+  }
+  L.push({ x: 0, y: 2, z: 0, nx: 0, ny: 1, nz: 0, size: 2.2, color: MG, count: 9, light: 1.5 });
+  return L;
+}
 function cityDecor(root, ctx) {
   [0x22e6ff, 0xff2bd6, 0xffd23f].forEach((c, i) => {
     const t = new THREE.Mesh(new THREE.TorusGeometry(2.4 + i * 0.7, 0.07, 6, ctx.lite ? 32 : 48), new THREE.MeshBasicMaterial({ color: c, toneMapped: false }));
@@ -346,28 +380,9 @@ function spaceDecor(root, ctx) {
   return (dt, t) => { ring.rotation.z += dt * 0.03; col.material.opacity = 0.25 + Math.sin(t * 3) * 0.08; crates.forEach((m, i) => { m.rotation.x += dt * 0.3; m.rotation.y += dt * 0.2; m.position.y = 10 + (i % 3) * 2 + Math.sin(t * 0.7 + i) * 0.6; }); };
 }
 function caveDecor(root, ctx) {
-  const cone = new THREE.ConeGeometry(0.35, 1.8, 5); cone.translate(0, 0.9, 0);
-  const cols = [0x2affd5, 0xff4fd8, 0xa45cff], items = [[], [], []];
-  seed = 5;
-  const put = (x, y, z, s) => items[(rnd() * 3) | 0].push([x, y, z, s, (rnd() - 0.5) * 0.7, rnd() * 6, (rnd() - 0.5) * 0.7]);
-  for (const b of boxes) {
-    if (b.kind === 'wall') continue;
-    const n = b.kind === 'rock' ? 4 : b.kind === 'gem' ? 3 : 0;
-    for (let i = 0; i < n; i++) put(b.minX + 0.3 + rnd() * (b.maxX - b.minX - 0.6), b.maxY - 0.05, b.minZ + 0.3 + rnd() * (b.maxZ - b.minZ - 0.6), 0.5 + rnd() * 0.8);
-  }
-  for (let i = 0; i < 6; i++) put((rnd() - 0.5) * 3, 1.95, (rnd() - 0.5) * 3, 1.4 + rnd() * 1.2);
-  for (let x = -38; x <= 38; x += 3.2) for (const z of [-29.6, 29.6]) if (rnd() < 0.6) put(x + rnd(), 0, z, 0.5 + rnd() * 0.9);
-  for (let z = -27; z <= 27; z += 3.2) for (const x of [-39.6, 39.6]) if (rnd() < 0.6 && Math.abs(z) > 9) put(x, 0, z + rnd(), 0.5 + rnd() * 0.9);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
-  items.forEach((list, ci) => {
-    if (!list.length) return;
-    const im = new THREE.InstancedMesh(cone, new THREE.MeshBasicMaterial({ color: cols[ci], toneMapped: false }), list.length);
-    list.forEach((it, i) => { e.set(it[4], it[5], it[6]); q.setFromEuler(e); v.set(it[0], it[1], it[2]); s.set(it[3], it[3] * 1.2, it[3]); m.compose(v, q, s); im.setMatrixAt(i, m); });
-    root.add(im);
-  });
-  const shards = [], oct = new THREE.OctahedronGeometry(0.6, 0);
-  for (let i = 0; i < 5; i++) { const sh = new THREE.Mesh(oct, new THREE.MeshBasicMaterial({ color: cols[i % 3], toneMapped: false })); sh.scale.set(0.7, 1.4, 0.7); root.add(sh); shards.push(sh); }
-  return (dt, t) => shards.forEach((sh, i) => { const a = t * 0.4 + i / 5 * Math.PI * 2; sh.position.set(Math.cos(a) * 3.2, 5 + Math.sin(t * 1.3 + i) * 0.5, Math.sin(a) * 3.2); sh.rotation.y += dt * 1.5; });
+  const shards = [], oct = new THREE.OctahedronGeometry(0.6, 0), cols = [CY, MG, PU];
+  for (let i = 0; i < 5; i++) { const sh = new THREE.Mesh(oct, new THREE.MeshBasicMaterial({ color: cols[i % 3], toneMapped: false })); sh.scale.set(0.6, 1.4, 0.6); root.add(sh); shards.push(sh); }
+  return (dt, t) => shards.forEach((sh, i) => { const a = t * 0.4 + i / 5 * Math.PI * 2; sh.position.set(Math.cos(a) * 3.6, 6.5 + Math.sin(t * 1.3 + i) * 0.5, Math.sin(a) * 3.6); sh.rotation.y += dt * 1.5; });
 }
 
 // ---------- Meshes ----------
@@ -383,20 +398,36 @@ export function buildArena(scene, lite, fancy) {
   const def = CUR, T = def.theme, root = new THREE.Group(); scene.add(root);
   const Mat = lite ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial;
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
-  scene.background = new THREE.Color(T.bg); scene.fog = new THREE.Fog(T.fog[0], T.fog[1], T.fog[2]);
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 16), new THREE.MeshBasicMaterial({ map: T.sky(), side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
+  scene.background = new THREE.Color(T.bg); scene.fog = new THREE.FogExp2(T.fog[0], T.fog[1]);
+  const crystals = T.crystals ? T.crystals() : [];
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 16), new THREE.MeshBasicMaterial({ map: T.sky(), color: T.skyTint || 0xffffff, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
   sky.renderOrder = -100; sky.frustumCulled = false; root.add(sky);
-  const mirror = fancy;
-  const floorMat = new Mat({ map: T.floor(), color: 0xffffff, transparent: mirror, opacity: mirror ? 0.8 : 1 });
-  if (!lite) { floorMat.roughness = 0.3; floorMat.metalness = 0.2; }
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 60), floorMat); floor.rotation.x = -Math.PI / 2; floor.renderOrder = -10; root.add(floor);
+  const mirror = fancy && T.mirror !== false;
+  let floorMat;
+  if (T.rockFloor) { const rt = rockTextures('rock', 9, 7); floorMat = new Mat({ map: rt.map, color: 0x80848f }); if (!lite) { floorMat.bumpMap = rt.bump; floorMat.bumpScale = 3; floorMat.roughness = 0.88; floorMat.metalness = 0; } else rt.bump.dispose(); }
+  else { floorMat = new Mat({ map: T.floor(), color: 0xb0b0c0, transparent: mirror, opacity: mirror ? 0.8 : 1 }); if (!lite) { floorMat.roughness = 0.3; floorMat.metalness = 0.2; } }
+  addGlowShader(floorMat, T.rockFloor ? 0.6 : 0.55);
+  const fgeo = new THREE.PlaneGeometry(80, 60, lite ? 32 : 48, lite ? 24 : 36); bakeGlow(fgeo, crystals, v => v.set(v.x, 0, -v.y));
+  const floor = new THREE.Mesh(fgeo, floorMat); floor.rotation.x = -Math.PI / 2; floor.renderOrder = -10; root.add(floor);
   // Blocks, grouped by colour
   const groups = new Map();
-  for (const b of boxes) { if (b.kind === 'lift') continue; const key = T.blocks[b.kind] ? b.kind : '_'; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(b); }
+  for (const b of boxes) { if (b.kind === 'lift' || (T.cliffs && b.kind === 'wall')) continue; const key = T.blocks[b.kind] ? b.kind : '_'; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(b); }
+  if (T.rock) {
+    // Cave: every rock is one merged, jagged mesh with crystal light baked onto it
+    const parts = []; const mm = new THREE.Matrix4();
+    for (const list of groups.values()) for (const b of list) { const g = rockGeo().clone(); mm.compose(v.set((b.minX + b.maxX) / 2, b.maxY / 2, (b.minZ + b.maxZ) / 2), q, s.set(b.maxX - b.minX, b.maxY, b.maxZ - b.minZ)); g.applyMatrix4(mm); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.max(1, (b.maxX - b.minX + b.maxZ - b.minZ) / 4), uv.getY(i) * Math.max(1, b.maxY / 2)); parts.push(g); }
+    const geo = mergeGeos(parts); parts.forEach(g => g.dispose()); bakeGlow(geo, crystals);
+    const tt = rockTextures('rock', 1, 1), mat = new Mat({ map: tt.map, color: 0xa8aebc, emissive: lite ? 0x0c0d12 : 0x030406, flatShading: true });
+    if (!lite) { mat.bumpMap = tt.bump; mat.bumpScale = 3; mat.roughness = 0.92; mat.metalness = 0; } else tt.bump.dispose();
+    addGlowShader(mat, 1.5); root.add(new THREE.Mesh(geo, mat)); groups.clear();
+  }
   for (const [key, list] of groups) {
     const [c, em] = T.blocks[key];
-    const mat = new Mat({ color: c, emissive: em }); if (!lite) { mat.roughness = 0.45; mat.metalness = 0.15; }
-    const inst = new THREE.InstancedMesh(UNIT, mat, list.length);
+    const mat = new Mat({ color: c, emissive: em }); if (!lite) { mat.roughness = T.rock ? 0.92 : 0.45; mat.metalness = T.rock ? 0 : 0.15; }
+    const tk = T.rock ? 'rock' : T.tex;
+    if (tk) { const tt = rockTextures(tk, 1, 1); mat.map = tt.map; if (!lite) { mat.bumpMap = tt.bump; mat.bumpScale = T.rock ? 3 : 1.2; } else tt.bump.dispose(); }
+    if (T.rock) mat.flatShading = true;
+    const inst = new THREE.InstancedMesh(T.rock ? rockGeo() : UNIT, mat, list.length);
     const instM = mirror ? new THREE.InstancedMesh(UNIT, new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(0.35) }), list.length) : null;
     list.forEach((b, i) => {
       s.set(b.maxX - b.minX, b.maxY, b.maxZ - b.minZ); v.set((b.minX + b.maxX) / 2, b.maxY / 2, (b.minZ + b.maxZ) / 2); m.compose(v, q, s); inst.setMatrixAt(i, m);
@@ -411,7 +442,7 @@ export function buildArena(scene, lite, fancy) {
   for (const b of boxes) {
     if (b.kind === 'lift') continue;
     const c = T.trims[b.kind] === undefined ? 0x22e6ff : T.trims[b.kind], h = b.maxY;
-    if (b.kind === 'wall') { edge(b, h, T.wallTrim[0]); edge(b, 3.2, T.wallTrim[1]); edge(b, 1.0, T.wallTrim[2]); continue; }
+    if (b.kind === 'wall') { if (T.cliffs) continue; edge(b, h, T.wallTrim[0]); edge(b, 3.2, T.wallTrim[1]); edge(b, 1.0, T.wallTrim[2]); continue; }
     if (c == null) continue;
     edge(b, h, c);
     if (b.kind === 'crate') edge(b, h / 2, 0xffd23f);
@@ -451,12 +482,11 @@ export function buildArena(scene, lite, fancy) {
   } else {
     flat(new THREE.RingGeometry(4.2, 4.5, 40), 0x2affd5, 0, 0); flat(new THREE.RingGeometry(7.5, 7.65, 48), 0xff4fd8, 0, 0);
   }
+  // Laser-tag boundary strip just inside the walls
+  for (const z of [-29.85, 29.85]) flat(new THREE.PlaneGeometry(79.6, 0.16), T.strip, 0, z);
+  for (const x of [-39.85, 39.85]) flat(new THREE.PlaneGeometry(0.16, 59.6), T.strip, x, 0);
   // Base glow
-  const basePlanes = [];
-  for (const sx of [1, -1]) {
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(7, 16), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, depthWrite: false, toneMapped: false }));
-    p.rotation.x = -Math.PI / 2; p.position.set(sx * 36, 0.02, 0); p.renderOrder = -9; root.add(p); basePlanes.push(p);
-  }
+  const basePads = [1, -1].map(sx => buildBasePad(root, sx * 36, 0, 7, 16, lite));
   // Signs
   for (const [z, ry] of [[-29.94, 0], [29.94, Math.PI]]) {
     const mat = new THREE.MeshBasicMaterial({ map: signTexture(T.sign[0], T.sign[1]), transparent: true, toneMapped: false, side: THREE.DoubleSide });
@@ -475,7 +505,7 @@ export function buildArena(scene, lite, fancy) {
   }
   // Lifts
   const liftFx = [];
-  const liftMat = new Mat({ color: 0x4a3a6a, emissive: 0x1a1030 }), liftGlow = new THREE.MeshBasicMaterial({ color: 0x2affd5, toneMapped: false });
+  const liftMat = new Mat({ color: T.rock ? 0x4a4e5c : 0x4a3a6a, emissive: T.rock ? 0x05060a : 0x1a1030 }), liftGlow = new THREE.MeshBasicMaterial({ color: 0x2affd5, toneMapped: false });
   for (const l of lifts) {
     const b = l.b, w = b.maxX - b.minX, d = b.maxZ - b.minZ;
     const body = new THREE.Mesh(UNIT, liftMat); body.position.set((b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2); root.add(body);
@@ -487,14 +517,31 @@ export function buildArena(scene, lite, fancy) {
   // Decorations and lights
   const rings = [];
   const decoUpdate = T.decor(root, { lite, Mat, unit: UNIT, rings }) || null;
-  root.add(new THREE.HemisphereLight(T.hemi[0], T.hemi[1], lite ? 1.6 : 1.2));
-  const sun = new THREE.DirectionalLight(0xffffff, lite ? 1.1 : 1.0); sun.position.set(12, 30, 18); root.add(sun);
+  root.add(new THREE.HemisphereLight(T.hemi[0], T.hemi[1], lite ? T.hemiI[1] : T.hemiI[0]));
+  const sun = new THREE.DirectionalLight(0xc8d4ff, lite ? T.sunI[1] : T.sunI[0]); sun.position.set(12, 30, 18); root.add(sun);
+  // Crystals, their fake glow, gorge cliffs and coloured lights
+  const cr = buildCrystals(root, crystals, lite);
+  for (const im of cr.meshes) im.geometry.userData.keep = true;
+  const glowPts = buildGlows(root, crystals.map(c => { const l = Math.hypot(c.nx, c.ny, c.nz) || 1; return { x: c.x + c.nx / l * c.size * 0.9, y: c.y + c.ny / l * c.size * 0.9, z: c.z + c.nz / l * c.size * 0.9, color: c.color, size: c.size * (lite ? 2.6 : 3.4), k: lite ? 1.4 : 0.55 }; }), T.fog[1], lite ? 260 : 700);
+  if (T.cliffs) {
+    const rt = rockTextures('rock', 1, 1);
+    const cliffMat = new Mat({ map: rt.map, color: 0x9aa0b0, side: THREE.DoubleSide, flatShading: true });
+    if (!lite) { cliffMat.bumpMap = rt.bump; cliffMat.bumpScale = 4; cliffMat.roughness = 0.95; cliffMat.metalness = 0; } else rt.bump.dispose();
+    addGlowShader(cliffMat, 1.6);
+    buildCliffs(root, cliffMat, { lite, clusters: crystals });
+  }
+  const crystalLights = [];
+  if (!lite) crystals.filter(c => c.light).sort((a, b) => b.size * b.light - a.size * a.light).slice(0, T.lights || 0).forEach(c => {
+    const l = Math.hypot(c.nx, c.ny, c.nz) || 1, L = new THREE.PointLight(c.color, 26 * c.size * c.light, 14 + c.size * 5, 1.4);
+    L.position.set(Math.max(-38, Math.min(38, c.x + c.nx / l * 2.5)), c.y + c.size * 1.2, Math.max(-28, Math.min(28, c.z + c.nz / l * 2.5))); root.add(L); crystalLights.push(L);
+  });
   const baseLights = [];
-  if (!lite) for (const sx of [1, -1]) { const L = new THREE.PointLight(0xffffff, 80, 40, 1.6); L.position.set(sx * 34, 5, 0); root.add(L); baseLights.push(L); }
+  if (!lite) for (const sx of [1, -1]) { const L = new THREE.PointLight(0xffffff, 14, 24, 1.6); L.position.set(sx * 36, 6, 0); root.add(L); baseLights.push(L); }
   return {
-    root, rings, sky, def,
+    root, rings, sky, def, info: { crystals: cr.count, clusters: crystals.length, lights: crystalLights.length + baseLights.length, cliffs: !!T.cliffs, fog: scene.fog.isFogExp2 ? 'exp2' : 'linear', basePads: basePads.length },
+    setLights(on) { for (const L of crystalLights) L.visible = on; this.info.lightsOn = on; },
     setBaseColors(team) {
-      basePlanes[0].material.color.set(team ? 0x2ea8ff : 0xb45cff); basePlanes[1].material.color.set(team ? 0xff3b5c : 0xb45cff);
+      basePads[0].setColor(team ? 0x2ea8ff : 0xb45cff); basePads[1].setColor(team ? 0xff3b5c : 0xb45cff);
       if (baseLights.length) { baseLights[0].color.set(team ? 0x2ea8ff : 0xb45cff); baseLights[1].color.set(team ? 0xff3b5c : 0xb45cff); }
     },
     update(dt, t) {
@@ -502,11 +549,12 @@ export function buildArena(scene, lite, fancy) {
       for (const p of padFx) { p.rs.forEach((r, i) => { const k = (t * 0.9 + i / 3) % 1; r.position.y = 0.15 + k * 1.6; r.material.opacity = (1 - k) * 0.9; r.scale.setScalar(1 - k * 0.3); }); p.arrow.position.y = 0.6 + Math.sin(t * 5) * 0.12; }
       for (const f of liftFx) { const h = f.l.b.maxY; f.body.scale.set(f.w, Math.max(0.02, h), f.d); f.body.position.y = h / 2; f.top.position.y = h; f.arrow.rotation.y += dt * 2; }
       if (decoUpdate) decoUpdate(dt, t);
+      if (glowPts) glowPts.material.uniforms.uT.value = t;
     },
     dispose() {
       scene.remove(root);
       root.traverse(o => {
-        if (o.geometry && o.geometry !== UNIT) o.geometry.dispose();
+        if (o.geometry && o.geometry !== UNIT && !o.geometry.userData.keep) o.geometry.dispose();
         if (o.material) for (const mm of [].concat(o.material)) { if (mm.map) mm.map.dispose(); mm.dispose(); }
       });
     },

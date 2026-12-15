@@ -1,6 +1,6 @@
 // XP, levels, rank badges, achievements, daily reward and lifetime stats.
-import { S, save } from './save.js?v=3';
-import { GUNS } from './guns.js?v=3';
+import { S, save } from './save.js?v=35';
+import { GUNS } from './guns.js?v=35';
 
 export const RANKS = [
   { lvl: 1, name: 'Rookie', icon: '🔰' }, { lvl: 3, name: 'Cadet', icon: '⭐' }, { lvl: 5, name: 'Ranger', icon: '🌟' }, { lvl: 8, name: 'Captain', icon: '🎖️' },

@@ -349,3 +349,13 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 
   #end-xp { padding: 3px 8px; } .xprow { font-size: 13px; }
   .titlefx i { animation-duration: 7s; }
 }
+
+/* ---------- v3.5 crystal cave look ---------- */
+.card { background: linear-gradient(160deg, rgba(8, 10, 20, 0.86), rgba(6, 7, 14, 0.9)); border: 2px solid rgba(25, 240, 255, 0.5);
+  box-shadow: 0 0 0 1px rgba(255, 43, 214, 0.25) inset, 0 0 34px rgba(25, 240, 255, 0.22), 0 0 60px rgba(255, 43, 214, 0.14); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+#title .card { border-image: linear-gradient(160deg, #19f0ff, #a04bff 50%, #ff2bd6) 1; border-radius: 0; clip-path: polygon(0 18px, 18px 0, calc(100% - 18px) 0, 100% 18px, 100% calc(100% - 18px), calc(100% - 18px) 100%, 18px 100%, 0 calc(100% - 18px)); }
+.titlefx i { width: 6px; height: 14px; border-radius: 1px; clip-path: polygon(50% 0, 100% 35%, 50% 100%, 0 35%); background: #19f0ff; box-shadow: none; filter: drop-shadow(0 0 6px #19f0ff); }
+.titlefx i:nth-child(2n) { background: #ff2bd6; filter: drop-shadow(0 0 6px #ff2bd6); box-shadow: none; }
+.titlefx i:nth-child(3n) { background: #a04bff; filter: drop-shadow(0 0 6px #a04bff); box-shadow: none; width: 5px; height: 11px; }
+#title::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 120%, rgba(255, 43, 214, 0.18), transparent 60%), radial-gradient(ellipse at 50% -20%, rgba(25, 240, 255, 0.12), transparent 55%), radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.55)); }
+#title { background: radial-gradient(ellipse at center, rgba(4, 5, 12, 0.2), rgba(2, 3, 8, 0.62)); }

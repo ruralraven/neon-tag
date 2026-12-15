@@ -1,10 +1,20 @@
-# Neon Tag Arena (v3)
+# Neon Tag Arena (v3.5)
 
 A kid-friendly **first-person** 3D laser tag game with toy lasers, glowing neon arenas and friendly robot bots. Built with Three.js. Runs in the browser on phones and computers. No blood, no real guns.
 
 **Play:** https://ruralraven.github.io/neon-tag/
 
 On an iPhone: open the link in Safari, tap Share, then "Add to Home Screen".
+
+## What's new in v3.5: the Crystal Cave look
+- New dark, moody, glowing look for the whole game, inspired by a huge crystal cave. Everything is still a laser tag arena.
+- **Crystal Cave** is the showcase: a big gorge with rough, jagged rock walls, rocky cover, and huge faceted crystals in cyan, magenta and purple. The crystals light up the rock around them. Haze in the distance (FogExp2) makes the cave look deep.
+- **Neon City** and **Space Station** keep their own style but are darker, with fog, coloured light and glowing crystal accents on pillars, wall corners, sky decks and the station core.
+- Laser-tag details: glowing team base pads with light beams, a glowing boundary line around each arena, and laser-tag vests with 4 glowing hit sensors (chest, back and both shoulders) on every robot.
+- The title screen and menus show a slow, low camera flying through the crystal cave.
+- All the textures are drawn in code (noise-based rock with bump maps), so there are no image files.
+- Computers get bloom glow and up to 6 coloured lights near crystals. If the computer is slow, Auto quality turns the glow and those lights off. Phones use a fast fake glow (bright crystals plus soft glow sprites), with no extra lights and no bloom.
+- Saves from v3 still work.
 
 ## What's new in v3
 - **3 arenas** (pick on the "Choose your match" screen):

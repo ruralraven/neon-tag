@@ -1,6 +1,6 @@
 // The six toy laser guns: stats, upgrades, colours and first-person models.
 import * as THREE from '../vendor/three.module.min.js';
-import { S } from './save.js?v=3';
+import { S } from './save.js?v=35';
 
 export const GUNS = [
   { id: 'starter', name: 'Starter Blaster', color: 0x22e6ff, price: 0, clip: 5, cool: 0.19, rech: 1.3, range: 60, spread: 0, pellets: 1, fan: 0, zoom: 1, charge: 0, kick: 1,
