@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 380" width="1000" height="380">
+  <defs>
+    <filter id="gc" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="gm" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="gs" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="cy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8ffff"/><stop offset="0.45" stop-color="#22e6ff"/><stop offset="1" stop-color="#0a86c9"/></linearGradient>
+    <linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3f8"/><stop offset="0.45" stop-color="#ff2bd6"/><stop offset="1" stop-color="#9b1fd1"/></linearGradient>
+  </defs>
+  <!-- laser beams crossing behind the words -->
+  <g filter="url(#gs)" stroke-linecap="round">
+    <line x1="30" y1="330" x2="470" y2="170" stroke="#ffd23f" stroke-width="7" opacity="0.9"/>
+    <line x1="970" y1="330" x2="530" y2="170" stroke="#39ff88" stroke-width="7" opacity="0.9"/>
+  </g>
+  <!-- target reticle -->
+  <g filter="url(#gs)" fill="none" stroke="#ff2bd6" stroke-width="6" opacity="0.9" transform="translate(500 190)">
+    <circle r="150" stroke-dasharray="40 24" opacity="0.55"/>
+    <circle r="118" stroke="#22e6ff" stroke-width="4" opacity="0.7"/>
+    <path d="M0 -168 V-132 M0 168 V132 M-168 0 H-132 M168 0 H132" stroke="#ffffff" stroke-width="6"/>
+  </g>
+  <g transform="skewX(-8) translate(36 0)" font-family="Arial Black, Impact, Verdana, sans-serif" font-weight="900" text-anchor="middle">
+    <text x="500" y="196" font-size="146" letter-spacing="4" fill="#22e6ff" filter="url(#gc)" stroke="#22e6ff" stroke-width="3">NEON TAG</text>
+    <text x="500" y="196" font-size="146" letter-spacing="4" fill="url(#cy)">NEON TAG</text>
+    <text x="500" y="338" font-size="132" letter-spacing="30" fill="#ff2bd6" filter="url(#gm)" stroke="#ff2bd6" stroke-width="3">ARENA</text>
+    <text x="500" y="338" font-size="132" letter-spacing="30" fill="url(#mg)">ARENA</text>
+  </g>
+  <!-- toy blaster zap sparks -->
+  <g fill="#ffffff" filter="url(#gs)"><circle cx="86" cy="64" r="7"/><circle cx="930" cy="58" r="6"/><circle cx="905" cy="120" r="4"/><circle cx="112" cy="118" r="4"/></g>
+</svg>

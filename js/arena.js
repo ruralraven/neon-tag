@@ -10,8 +10,8 @@ const mir = (x, z, w, d, h, k) => { add(x, z, w, d, h, k); add(-x, z, w, d, h, k
 const quad = (x, z, w, d, h, k) => { mir(x, z, w, d, h, k); mir(x, -z, w, d, h, k); };
 
 // Outer walls
-add(0, -30.5, 83, 1, 3.2, 'wall'); add(0, 30.5, 83, 1, 3.2, 'wall');
-add(-40.5, 0, 1, 60, 3.2, 'wall'); add(40.5, 0, 1, 60, 3.2, 'wall');
+add(0, -30.5, 83, 1, 6.4, 'wall'); add(0, 30.5, 83, 1, 6.4, 'wall');
+add(-40.5, 0, 1, 60, 6.4, 'wall'); add(40.5, 0, 1, 60, 6.4, 'wall');
 // Cover (tall = hide behind, low = jump over / crouch behind)
 add(0, 0, 3, 3, 3, 'tall');
 mir(8, 0, 1.6, 6, 2.4, 'tall');
@@ -29,6 +29,13 @@ for (const zc of [-20, 20]) {
   ramps.push({ minX: -11, maxX: -7, minZ: zc - 3, maxZ: zc + 3, dir: 1, h: 1.6 });
   ramps.push({ minX: 7, maxX: 11, minZ: zc - 3, maxZ: zc + 3, dir: -1, h: 1.6 });
 }
+
+// v2 props: pillars and crate stacks
+quad(12, 14, 1.2, 1.2, 5, 'pillar');
+mir(12, 4, 1.6, 1.6, 1.2, 'crate'); mir(12, -4, 1.6, 1.6, 1.2, 'crate');
+mir(13.2, 5.2, 1, 1, 0.9, 'crate'); mir(13.2, -5.2, 1, 1, 0.9, 'crate');
+quad(35, 12, 2, 2, 1.2, 'crate'); quad(20, 23, 1.6, 1.6, 1.2, 'crate');
+quad(33, 25, 3, 1.2, 2, 'tall'); quad(5, 26, 1, 1, 1.2, 'crate');
 
 export const SPAWNS = {
   blue: [[36, -6], [36, -2], [36, 2], [36, 6]],
@@ -207,28 +214,73 @@ function wedge(r) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tris.flat(), 3)); g.computeVertexNormals();
   return g;
 }
+function skyTexture() {
+  const W = 1024, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const hz = H / 2;
+  const gr = g.createLinearGradient(0, 0, 0, hz);
+  gr.addColorStop(0, '#05010f'); gr.addColorStop(0.5, '#150a42'); gr.addColorStop(0.82, '#4b1473'); gr.addColorStop(1, '#d42b9d');
+  g.fillStyle = gr; g.fillRect(0, 0, W, hz);
+  g.fillStyle = '#04020c'; g.fillRect(0, hz, W, hz);
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 320; i++) { g.globalAlpha = 0.25 + rnd() * 0.75; g.fillStyle = rnd() < 0.2 ? '#9ff6ff' : '#ffffff'; const s = rnd() < 0.1 ? 2 : 1; g.fillRect(rnd() * W, rnd() * hz * 0.85, s, s); }
+  g.globalAlpha = 1;
+  for (const sx of [W * 0.25, W * 0.75]) {
+    g.save(); g.beginPath(); g.arc(sx, hz - 62, 58, 0, 7); g.clip();
+    const sg = g.createLinearGradient(0, hz - 120, 0, hz); sg.addColorStop(0, '#ffe66a'); sg.addColorStop(1, '#ff2bd6'); g.fillStyle = sg; g.fillRect(sx - 60, hz - 122, 120, 122);
+    g.fillStyle = '#4b1473'; for (let k = 0; k < 7; k++) g.fillRect(sx - 60, hz - 62 + k * 9, 120, 1.5 + k * 0.9);
+    g.restore();
+  }
+  const cols = ['#22e6ff', '#ff2bd6', '#ffd23f', '#39ff88'];
+  for (let x = 0; x < W;) {
+    const w = 14 + rnd() * 34, h = 18 + rnd() * 78; g.fillStyle = '#080419'; g.fillRect(x, hz - h, w, h);
+    g.fillStyle = cols[(rnd() * 4) | 0]; g.globalAlpha = 0.9; g.fillRect(x, hz - h, w, 2); g.globalAlpha = 1;
+    for (let wy = hz - h + 6; wy < hz - 4; wy += 7) for (let wx = x + 3; wx < x + w - 3; wx += 6) if (rnd() < 0.3) { g.fillStyle = cols[(rnd() * 4) | 0]; g.globalAlpha = 0.7; g.fillRect(wx, wy, 2.5, 3); g.globalAlpha = 1; }
+    x += w + 2 + rnd() * 6;
+  }
+  const hg = g.createLinearGradient(0, hz - 30, 0, hz); hg.addColorStop(0, 'rgba(255,43,214,0)'); hg.addColorStop(1, 'rgba(255,43,214,0.45)'); g.fillStyle = hg; g.fillRect(0, hz - 30, W, 30);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return t;
+}
 export function buildArena(scene, lite) {
   const Mat = lite ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 60), new Mat({ map: gridTexture(), color: 0xffffff }));
-  floor.rotation.x = -Math.PI / 2; scene.add(floor);
+  const unit = new THREE.BoxGeometry(1, 1, 1);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
+  // Sky dome (follows the camera)
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 16), new THREE.MeshBasicMaterial({ map: skyTexture(), side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
+  sky.renderOrder = -100; sky.frustumCulled = false; scene.add(sky);
+  // Floor: slightly see-through, so the mirrored copies below it look like reflections
+  const mirror = !lite; // reflections are skipped on phones to keep them fast
+  const floorMat = new Mat({ map: gridTexture(), color: 0xffffff, transparent: mirror, opacity: mirror ? 0.8 : 1 });
+  if (!lite) { floorMat.roughness = 0.3; floorMat.metalness = 0.2; }
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 60), floorMat);
+  floor.rotation.x = -Math.PI / 2; floor.renderOrder = -10; scene.add(floor);
   const blockMat = new Mat({ color: 0x262e64, emissive: 0x10143c });
   if (!lite) { blockMat.roughness = 0.45; blockMat.metalness = 0.15; }
-  const unit = new THREE.BoxGeometry(1, 1, 1);
   const inst = new THREE.InstancedMesh(unit, blockMat, boxes.length);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
-  boxes.forEach((b, i) => { v.set((b.minX + b.maxX) / 2, b.maxY / 2, (b.minZ + b.maxZ) / 2); s.set(b.maxX - b.minX, b.maxY, b.maxZ - b.minZ); m.compose(v, q, s); inst.setMatrixAt(i, m); });
-  scene.add(inst);
-  // Glowing edge strips, one instanced mesh per colour.
-  const COL = { wall: 0xff2bd6, tall: 0x22e6ff, low: 0xffd23f, plat: 0x39ff88 };
+  const instM = mirror ? new THREE.InstancedMesh(unit, new THREE.MeshBasicMaterial({ color: 0x151a48 }), boxes.length) : null;
+  boxes.forEach((b, i) => {
+    s.set(b.maxX - b.minX, b.maxY, b.maxZ - b.minZ);
+    v.set((b.minX + b.maxX) / 2, b.maxY / 2, (b.minZ + b.maxZ) / 2); m.compose(v, q, s); inst.setMatrixAt(i, m);
+    if (instM) { v.y = -b.maxY / 2; m.compose(v, q, s); instM.setMatrixAt(i, m); }
+  });
+  scene.add(inst); if (instM) scene.add(instM);
+  // Glowing trims
+  const COL = { wall: 0x22e6ff, tall: 0x22e6ff, low: 0xffd23f, plat: 0x39ff88, pillar: 0xff2bd6, crate: 0xff8a2a };
   const list = [];
   const S = 0.09;
+  const edge = (b, y, c) => { const w = b.maxX - b.minX, d = b.maxZ - b.minZ, cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
+    list.push([cx, y, b.minZ, w + S, S, S, c], [cx, y, b.maxZ, w + S, S, S, c], [b.minX, y, cz, S, S, d + S, c], [b.maxX, y, cz, S, S, d + S, c]); };
   for (const b of boxes) {
-    const c = COL[b.kind], w = b.maxX - b.minX, d = b.maxZ - b.minZ, h = b.maxY, cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
-    const ys = b.kind === 'wall' ? [h, 1.2] : [h];
-    for (const y of ys) list.push([cx, y, b.minZ, w + S, S, S, c], [cx, y, b.maxZ, w + S, S, S, c], [b.minX, y, cz, S, S, d + S, c], [b.maxX, y, cz, S, S, d + S, b.kind === 'wall' && y === 1.2 ? 0x22e6ff : c]);
-    if (b.kind === 'wall') { const last = list.length; for (let k = last - 4; k < last; k++) list[k][6] = 0x22e6ff; }
-    if (b.kind !== 'wall') for (const [x, z] of [[b.minX, b.minZ], [b.maxX, b.minZ], [b.minX, b.maxZ], [b.maxX, b.maxZ]]) list.push([x, h / 2, z, S, h, S, c]);
+    const c = COL[b.kind], h = b.maxY;
+    if (b.kind === 'wall') { edge(b, h, 0xff2bd6); edge(b, 3.2, 0x22e6ff); edge(b, 1.0, 0x22e6ff); continue; }
+    edge(b, h, c);
+    if (b.kind === 'crate') edge(b, h / 2, 0xffd23f);
+    if (b.kind === 'tall' || b.kind === 'pillar') edge(b, h * 0.5, c === 0x22e6ff ? 0xff2bd6 : 0x22e6ff);
+    for (const [x, z] of [[b.minX, b.minZ], [b.maxX, b.minZ], [b.minX, b.maxZ], [b.maxX, b.maxZ]]) list.push([x, h / 2, z, S, h, S, c]);
   }
+  for (let x = -36; x <= 36; x += 6) for (const z of [-29.93, 29.93]) list.push([x, 4.8, z, 3, 0.16, 0.06, (x / 6) % 2 ? 0x22e6ff : 0xff2bd6]);
+  for (let z = -24; z <= 24; z += 6) for (const x of [-39.93, 39.93]) list.push([x, 4.8, z, 0.06, 0.16, 3, (z / 6) % 2 ? 0x22e6ff : 0xff2bd6]);
+  const n0 = list.length;
+  if (mirror) for (let i = 0; i < n0; i++) { const it = list[i]; list.push([it[0], -it[1], it[2], it[3], it[4], it[5], it[6]]); }
   const byColor = new Map();
   for (const it of list) { if (!byColor.has(it[6])) byColor.set(it[6], []); byColor.get(it[6]).push(it); }
   for (const [c, items] of byColor) {
@@ -247,21 +299,27 @@ export function buildArena(scene, lite) {
       e.position.set((r.minX + r.maxX) / 2, r.h / 2, z); e.rotation.z = ang; scene.add(e);
     }
   }
+  // Floor markings
+  const lineMat = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false });
+  const flat = (geom, c, x, z) => { const o = new THREE.Mesh(geom, lineMat(c)); o.rotation.x = -Math.PI / 2; o.position.set(x, 0.015, z); o.renderOrder = -9; scene.add(o); return o; };
+  flat(new THREE.RingGeometry(5.4, 5.7, 48), 0x22e6ff, 0, 0); flat(new THREE.RingGeometry(9.9, 10.05, 64), 0xff2bd6, 0, 0);
+  flat(new THREE.PlaneGeometry(0.2, 60), 0x22e6ff, 0, 0); for (const x of [-26, 26]) flat(new THREE.PlaneGeometry(0.2, 60), 0x39ff88, x, 0);
+  flat(new THREE.PlaneGeometry(80, 0.2), 0x22e6ff, 0, 0);
   // Base floor glow
   const basePlanes = [];
   for (const sx of [1, -1]) {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(7, 16), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, depthWrite: false, toneMapped: false }));
-    p.rotation.x = -Math.PI / 2; p.position.set(sx * 36, 0.02, 0); scene.add(p); basePlanes.push(p);
+    p.rotation.x = -Math.PI / 2; p.position.set(sx * 36, 0.02, 0); p.renderOrder = -9; scene.add(p); basePlanes.push(p);
   }
-  // Signs
+  // Signs (and their reflections)
   for (const [z, ry] of [[-29.94, 0], [29.94, Math.PI]]) {
-    const sg = new THREE.Mesh(new THREE.PlaneGeometry(16, 2.5), new THREE.MeshBasicMaterial({ map: signTexture('NEON TAG ARENA', '#ff2bd6'), transparent: true, toneMapped: false }));
-    sg.position.set(0, 2.1, z); sg.rotation.y = ry; scene.add(sg);
+    const mat = new THREE.MeshBasicMaterial({ map: signTexture('NEON TAG ARENA', '#ff2bd6'), transparent: true, toneMapped: false, side: THREE.DoubleSide });
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(16, 2.5), mat); sg.position.set(0, 2.1, z); sg.rotation.y = ry; scene.add(sg);
+    if (mirror) { const rf = new THREE.Mesh(new THREE.PlaneGeometry(16, 2.5), mat); rf.position.set(0, -2.1, z); rf.rotation.y = ry; rf.scale.y = -1; scene.add(rf); }
   }
   // Floating rings over the middle
   const rings = [];
-  const ringCols = [0x22e6ff, 0xff2bd6, 0xffd23f];
-  ringCols.forEach((c, i) => {
+  [0x22e6ff, 0xff2bd6, 0xffd23f].forEach((c, i) => {
     const t = new THREE.Mesh(new THREE.TorusGeometry(2.4 + i * 0.7, 0.07, 6, lite ? 32 : 48), new THREE.MeshBasicMaterial({ color: c, toneMapped: false }));
     t.position.set(0, 6.5 + i * 0.5, 0); scene.add(t); rings.push(t);
   });
@@ -271,7 +329,7 @@ export function buildArena(scene, lite) {
   const baseLights = [];
   if (!lite) for (const sx of [1, -1]) { const L = new THREE.PointLight(0xffffff, 80, 40, 1.6); L.position.set(sx * 34, 5, 0); scene.add(L); baseLights.push(L); }
   return {
-    rings,
+    rings, sky,
     setBaseColors(team) {
       basePlanes[0].material.color.set(team ? 0x2ea8ff : 0xb45cff); basePlanes[1].material.color.set(team ? 0xff3b5c : 0xb45cff);
       if (baseLights.length) { baseLights[0].color.set(team ? 0x2ea8ff : 0xb45cff); baseLights[1].color.set(team ? 0xff3b5c : 0xb45cff); }

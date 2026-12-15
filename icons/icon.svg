@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#2a1166"/><stop offset="1" stop-color="#05060f"/></radialGradient>
+    <filter id="g" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="cy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8ffff"/><stop offset="0.5" stop-color="#22e6ff"/><stop offset="1" stop-color="#0a86c9"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g filter="url(#g)" fill="none" stroke-linecap="round">
+    <circle cx="256" cy="236" r="170" stroke="#ff2bd6" stroke-width="14" stroke-dasharray="70 36"/>
+    <circle cx="256" cy="236" r="128" stroke="#22e6ff" stroke-width="10"/>
+    <path d="M256 36 V86 M256 386 V336 M56 236 H106 M456 236 H406" stroke="#ffffff" stroke-width="14"/>
+    <line x1="60" y1="470" x2="200" y2="330" stroke="#ffd23f" stroke-width="14"/>
+    <line x1="452" y1="470" x2="312" y2="330" stroke="#39ff88" stroke-width="14"/>
+  </g>
+  <g font-family="Arial Black, Impact, Verdana, sans-serif" font-weight="900" text-anchor="middle" filter="url(#g)">
+    <text x="256" y="276" font-size="150" fill="url(#cy)" stroke="#22e6ff" stroke-width="3">NT</text>
+  </g>
+</svg>

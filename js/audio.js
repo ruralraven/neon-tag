@@ -28,7 +28,10 @@ function tone({ type = 'sine', f0, f1 = f0, dur = 0.15, vol = 0.3, delay = 0, at
 }
 const seq = (notes, type, vol, step, dur) => notes.forEach((f, i) => tone({ type, f0: f, dur, vol, delay: i * step }));
 export const sfx = {
-  laser(v = 1) { tone({ type: 'square', f0: 1500, f1: 280, dur: 0.12, vol: 0.09 * v }); tone({ type: 'sine', f0: 2400, f1: 700, dur: 0.1, vol: 0.07 * v }); },
+  laser(v = 1, k = 1) { tone({ type: 'square', f0: 1500 * k, f1: 280 * k, dur: 0.12, vol: 0.09 * v }); tone({ type: 'sine', f0: 2400 * k, f1: 700 * k, dur: 0.1, vol: 0.07 * v }); },
+  boom(p = 1) { tone({ type: 'sawtooth', f0: 500, f1: 70, dur: 0.35 + p * 0.25, vol: 0.14 }); tone({ type: 'sine', f0: 1800, f1: 200, dur: 0.3, vol: 0.1 }); },
+  coin() { seq([988, 1319], 'square', 0.1, 0.07, 0.12); },
+  charge() { tone({ type: 'sine', f0: 300, f1: 900, dur: 0.12, vol: 0.05 }); },
   hit() { tone({ type: 'triangle', f0: 1300, dur: 0.05, vol: 0.2 }); },
   tag() { seq([880, 1175, 1568], 'square', 0.1, 0.06, 0.09); },
   tagged() { tone({ type: 'sawtooth', f0: 650, f1: 110, dur: 0.55, vol: 0.14 }); },
